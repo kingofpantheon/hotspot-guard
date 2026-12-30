@@ -1,0 +1,9 @@
+# Minimal local Clash/Mihomo profile for DIRECT-only TUN mode.
+# Import this file as a local profile in Clash Verge, select DIRECT mode,
+# and turn on TUN mode. No subscription, proxy nodes or account are needed.
+
+mixed-port: 7897
+allow-lan: false
+mode: direct
+log-level: info
+ipv6: false

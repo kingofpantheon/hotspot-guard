@@ -27,13 +27,14 @@
 - 电脑打开 Windows 移动热点后，热点流量进入 Clash Verge 的 TUN 虚拟网卡，由电脑重新发起连接。
 - 上游网关看到的所有连接都来自电脑这一套协议栈（TTL、TCP 指纹、IPID、DNS 等统一），而不是多台不同设备。
 - 脚本负责关闭 IPv6（防止下游设备拿到独立 IPv6 地址绕过代理），并注册计划任务持续检查 TUN、默认路由和出口状态。
+- 这里 Clash 只作为本地的 TUN 透明代理引擎，工作在**直连（DIRECT）模式**；流量不经过任何机场节点，也不需要订阅、节点或账号。
 
 ### 前置条件
 
 - Windows 10 / 11，管理员账户
 - 已安装 Clash Verge 2.x，且 TUN 模式可用
 - 电脑通过有线网接入需要共享的网络
-- 准备了自己的 Clash 配置或订阅（本仓库不提供节点、订阅或账号）
+- 一个本地配置文件即可（可用本仓库的 `clash-direct.yaml`）；**不需要购买订阅或准备节点**
 
 ### 安装
 
@@ -45,8 +46,9 @@
    - 立即运行一次守护检查
 3. **立即重启 Windows。** 重启前全局 IPv6 设置尚未生效，此时不要启用热点。
 4. 重启后打开 Clash Verge：
-   - 导入自己的配置或订阅
-   - 代理模式选择**直连**（不经过第三方节点）
+   - 将 `clash-direct.yaml` 导入为本地配置；如果已有自己维护的本地直连配置也可以使用
+   - **不要导入机场订阅**；本方案不连接任何代理节点
+   - 代理模式选择**直连 / DIRECT**
    - 在设置中开启 **TUN 模式**、**开机自启**、**静默启动**
 5. 打开 Windows 移动热点，让需要联网的设备连接。
 6. 验证：
@@ -79,7 +81,7 @@
 |---|---|
 | `Meta TUN not up` | Clash 未运行或 TUN 未开启 |
 | `default route is X, not Meta` | 默认路由没有指向 TUN，检查 Clash 的 TUN 设置和系统路由 |
-| `egress is IPv6 (...)` | 出口为 IPv6，检查是否误用了规则模式或代理节点 |
+| `egress is IPv6 (...)` | 出口为 IPv6，检查是否误用了规则模式或导入了带代理节点的配置 |
 | `disabled IPv6 on ...` | 某个虚拟热点适配器的 IPv6 再次被关闭，属于正常现象 |
 
 ### 停用 / 卸载方法一
@@ -99,7 +101,8 @@ Remove-Item C:\ProgramData\HotspotGuard -Recurse -Force
 - 不隐藏：访问的目标 IP、域名（SNI）、DNS 查询和流量大小仍对网络侧可见；HTTPS 正文由 TLS 保护（除非网络侧有根证书做解密）。
 - 必须保持 Clash TUN 运行；Clash 退出或关闭 TUN 后，热点流量会退回普通 NAT 转发，防护失效。
 - 360 免费 WiFi 等绕过 Windows 路由表自行 NAT 的热点工具无法被 TUN 接管，建议使用 Windows 自带的“移动热点”。
-- 本仓库不包含任何代理节点、订阅、账号或第三方隧道配置。
+- 本方案只需要 Clash 的本地 TUN 接管能力，全部连接均为 DIRECT；不需要代理节点、订阅、账号或第三方隧道配置。
+- 如果误用规则/全局模式或导入含远程节点的订阅，出口可能变成第三方节点，本方案“出口与电脑一致”的前提就不再成立。
 
 ---
 
@@ -166,6 +169,7 @@ Remove-Item C:\ProgramData\HotspotGuard -Recurse -Force
 | `Setup-HotspotGuard.bat` / `.ps1` | 方法一安装入口：全局关闭 IPv6（当前版本不再逐块网卡禁用 IPv6 绑定）、写入守护脚本并注册计划任务 |
 | `Restore-Network.bat` / `.ps1` | 恢复 IPv6 绑定、移除 HotspotGuard 计划任务、恢复 `Meta` 接口自动跃点；用于修复早期脚本留下的 IPv6 绑定问题或停用方法一 |
 | `Deploy-All.bat` | 方法一安装辅助脚本：同目录存在 `Clash.Verge_*_x64-setup.exe` 时先静默安装 Clash，再执行安装脚本 |
+| `clash-direct.yaml` | 方法一用的最小本地 Clash 配置样例：DIRECT 模式，不含订阅、节点或代理组 |
 | `router-proxy/README.md` | 方法二完整教程 |
 | `router-proxy/gost.yaml` | gost 服务配置（TCP 12345 / UDP 12346） |
 | `router-proxy/gost.init` | OpenWrt procd 启动脚本（含 TPROXY 策略路由与自动重启） |
