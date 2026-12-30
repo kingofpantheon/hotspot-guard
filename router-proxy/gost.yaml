@@ -1,0 +1,21 @@
+services:
+  - name: tcp-redirect
+    addr: ":12345"
+    handler:
+      type: red
+    listener:
+      type: red
+
+  - name: udp-tproxy
+    addr: ":12346"
+    handler:
+      type: redu
+    listener:
+      type: redu
+      metadata:
+        ttl: 60s
+        readBufferSize: 1500
+
+log:
+  level: warn
+  output: stdout

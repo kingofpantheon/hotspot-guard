@@ -19,25 +19,18 @@ if (-not $isAdmin) {
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 Log "=== install start ==="
 
-# 1. disable IPv6 globally
+# 1. disable IPv6 globally.
+#    Do NOT disable the ms_tcpip6 binding on physical adapters here.
+#    An earlier revision did that for an immediate effect without a reboot, but those
+#    per-adapter bindings stayed disabled after the user later restored
+#    IPv6, leaving wired/Wi-Fi networks broken while a newly created USB
+#    tether adapter still worked.  DisabledComponents is enough; it takes
+#    effect after the reboot below.
 try {
     New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters" -Name DisabledComponents -PropertyType DWord -Value 0xFF -Force | Out-Null
     Log "DisabledComponents=0xFF OK"
 } catch {
     Log "ERROR registry: $($_.Exception.Message)"
-}
-
-# 1b. disable IPv6 binding on adapters immediately (no reboot needed), keep Meta/Tailscale
-try {
-    Get-NetAdapter | Where-Object { $_.Name -ne "Meta" -and $_.Name -ne "Tailscale" } | ForEach-Object {
-        $b = Get-NetAdapterBinding -Name $_.Name -ComponentID ms_tcpip6 -ErrorAction SilentlyContinue
-        if ($b -and $b.Enabled) {
-            Disable-NetAdapterBinding -Name $_.Name -ComponentID ms_tcpip6 -ErrorAction SilentlyContinue
-            Log "disabled IPv6 binding on $($_.Name)"
-        }
-    }
-} catch {
-    Log "WARN disable IPv6 binding: $($_.Exception.Message)"
 }
 
 # 2. write guard script
@@ -113,7 +106,9 @@ Write-Host "Install finished." -ForegroundColor Green
 Write-Host "Log: $log"
 Write-Host ""
 Write-Host "Next steps:" -ForegroundColor Yellow
-Write-Host "  1. Open Clash Verge -> Settings -> enable TUN Mode, Auto Launch, Silent Start."
-Write-Host "  2. Turn on your hotspot (Windows Mobile Hotspot or 360 WiFi)."
-Write-Host "  3. Connect a phone, open https://api.ip.sb/ip, it must show the PC IPv4."
+Write-Host "  1. REBOOT WINDOWS NOW. IPv6 is disabled only after the reboot."
+Write-Host "  2. Open Clash Verge -> Settings -> enable TUN Mode, Auto Launch, Silent Start."
+Write-Host "  3. Turn on your hotspot (Windows Mobile Hotspot)."
+Write-Host "  4. Connect a phone, open https://api.ip.sb/ip, it must show the PC IPv4."
+Write-Host "  Before restoring IPv6, run Restore-Network.bat; do not just edit the registry."
 Write-Host ""

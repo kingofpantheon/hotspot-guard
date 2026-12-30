@@ -1,0 +1,21 @@
+## Transparent proxy for clients on the LAN bridge (Wi-Fi and LAN ports).
+## Local/private and multicast destinations stay on the LAN; public IPv4
+## TCP and UDP leave through gost using the router's own Linux network stack.
+
+chain gost_lan_tcp_redirect {
+    type nat hook prerouting priority dstnat; policy accept;
+    iifname "br-lan" ip daddr != { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4 } ip protocol tcp counter redirect to :12345 comment "gost-tcp"
+}
+
+chain gost_lan_udp_tproxy {
+    type filter hook prerouting priority -155; policy accept;
+    iifname "br-lan" ip daddr != { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4, 240.0.0.0/4 } meta l4proto udp counter tproxy ip to :12346 meta mark set 0x1 accept comment "gost-udp"
+}
+
+## gost emits new TCP/UDP flows with the router's own TTL (64).  Normalise
+## the few IPv4 packets still forwarded directly (ICMP and similar) so they
+## do not expose the upstream client's OS-specific initial TTL.
+chain gost_lan_forward_ttl {
+    type filter hook postrouting priority mangle; policy accept;
+    iifname "br-lan" oifname "wan" ip ttl set 64 comment "gost-ttl"
+}
